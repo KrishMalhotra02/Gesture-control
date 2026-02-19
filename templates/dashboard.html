@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gesture Control Settings</title>
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Phosphor Icons -->
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['"Plus Jakarta Sans"', 'sans-serif'] },
+                    animation: { blob: "blob 7s infinite" },
+                    keyframes: {
+                        blob: {
+                            "0%": { transform: "translate(0px, 0px) scale(1)" },
+                            "33%": { transform: "translate(30px, -50px) scale(1.1)" },
+                            "66%": { transform: "translate(-20px, 20px) scale(0.9)" },
+                            "100%": { transform: "translate(0px, 0px) scale(1)" },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body { background-color: #f1f5f9; color: #0f172a; }
+        .glass-card {
+            background: rgba(255, 255, 255, 0.7); backdrop-filter: blur(24px);
+            border: 1px solid rgba(255, 255, 255, 0.8);
+            box-shadow: 0 10px 40px -10px rgba(0, 0, 0, 0.08), inset 0 1px 0 rgba(255,255,255,1);
+            border-radius: 28px;
+        }
+        .glass-button {
+            background: linear-gradient(135deg, #6366f1 0%, #a855f7 100%);
+            box-shadow: 0 4px 15px -3px rgba(99, 102, 241, 0.4), inset 0 1px 0 rgba(255,255,255,0.2);
+            transition: all 0.2s ease;
+        }
+        .glass-button:hover { transform: translateY(-1px); }
+        .metric-bar { transition: width 0.4s cubic-bezier(0.4, 0, 0.2, 1); background: linear-gradient(90deg, #6366f1, #a855f7); }
+        ::-webkit-scrollbar { width: 5px; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+        input, select { border: 1px solid rgba(226, 232, 240, 0.8); }
+        input:focus, select:focus { border-color: #818cf8; outline: none; }
+    </style>
+</head>
+<body class="h-screen flex items-center justify-center p-6 antialiased overflow-hidden relative">
+
+    <div class="fixed inset-0 w-full h-full pointer-events-none z-0 overflow-hidden">
+        <div class="absolute top-[-10%] left-[-10%] w-[500px] h-[500px] bg-indigo-300/40 rounded-full mix-blend-multiply blur-[80px] animate-blob"></div>
+        <div class="absolute bottom-[-20%] right-[-10%] w-[600px] h-[600px] bg-purple-300/40 rounded-full mix-blend-multiply blur-[80px] animate-blob animation-delay-4000"></div>
+    </div>
+
+    <div class="max-w-6xl w-full h-[92vh] flex gap-6 relative z-10">
+        <!-- LEFT PANEL -->
+        <div class="flex-1 flex flex-col gap-6">
+            <div class="glass-card flex-1 p-3 flex flex-col relative group">
+                <div class="relative w-full h-full rounded-2xl overflow-hidden shadow-inner bg-slate-900">
+                    <img src="/video_feed" class="w-full h-full object-cover opacity-95 transition-opacity duration-500">
+                    
+                    <div class="absolute top-5 left-5 right-5 flex justify-between items-start pointer-events-none">
+                        <div class="bg-white/20 backdrop-blur-lg border border-white/30 text-white px-4 py-2 rounded-full shadow-lg flex items-center gap-2">
+                            <i class="ph-fill ph-scan text-white/90 text-lg"></i>
+                            <span id="currentGesture" class="font-bold tracking-wide text-sm drop-shadow-md">Scanning...</span>
+                        </div>
+                        <div class="bg-white/20 backdrop-blur-lg border border-white/30 text-white px-3 py-1.5 rounded-full shadow-lg flex items-center gap-2">
+                            <span id="fpsVal" class="font-bold tracking-wide text-xs drop-shadow-md">0 FPS</span>
+                        </div>
+                    </div>
+
+                    <div id="recordingOverlay" class="hidden absolute inset-0 bg-slate-900/60 backdrop-blur-md z-50 flex flex-col items-center justify-center transition-all duration-300">
+                        <div id="recStateRecording" class="text-center flex flex-col items-center">
+                            <i class="ph-fill ph-camera text-4xl text-white mb-4 animate-pulse"></i>
+                            <h3 class="text-2xl font-bold text-white mb-2">Analyzing Gesture</h3>
+                            <p class="text-indigo-200 text-sm font-medium">Keep your hand steady.</p>
+                        </div>
+                        <div id="recStateSuccess" class="hidden text-center flex flex-col items-center">
+                            <div class="w-16 h-16 bg-green-500 rounded-full flex items-center justify-center mb-4 text-white shadow-lg"><i class="ph-bold ph-check text-3xl"></i></div>
+                            <h3 class="text-xl font-bold text-white">Saved Successfully</h3>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Metrics Cards -->
+            <div class="grid grid-cols-2 gap-6 h-32">
+                <div class="glass-card p-5 flex flex-col justify-center">
+                    <div class="flex justify-between items-end mb-3">
+                        <span class="text-sm font-semibold text-slate-500 uppercase">Confidence</span>
+                        <span id="confidenceVal" class="text-2xl font-extrabold text-indigo-600">0%</span>
+                    </div>
+                    <div class="w-full h-2 bg-slate-200 rounded-full overflow-hidden"><div id="confidenceBar" class="h-full rounded-full metric-bar w-0"></div></div>
+                </div>
+                <div class="glass-card p-5 flex flex-col justify-center">
+                    <div class="flex justify-between items-end mb-3">
+                        <span class="text-sm font-semibold text-slate-500 uppercase">Stability</span>
+                        <span id="stabilityVal" class="text-2xl font-extrabold text-purple-600">0%</span>
+                    </div>
+                    <div class="w-full h-2 bg-slate-200 rounded-full overflow-hidden"><div id="stabilityBar" class="h-full rounded-full metric-bar w-0"></div></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- RIGHT PANEL -->
+        <div class="w-[420px] flex flex-col gap-6">
+            <div class="glass-card p-6 flex justify-between items-center">
+                <div>
+                    <h2 class="text-xl font-bold text-slate-800">System Link</h2>
+                    <p class="text-sm text-slate-500 font-medium mt-1" id="statusTextDesc">Interface disconnected.</p>
+                </div>
+                <button id="toggleBtn" onclick="toggleControl()" class="relative inline-flex h-8 w-16 items-center rounded-full bg-slate-300">
+                    <span id="toggleKnob" class="inline-block h-6 w-6 transform rounded-full bg-white translate-x-1 shadow-md"></span>
+                </button>
+            </div>
+
+            <div class="glass-card p-6 flex flex-col">
+                <h3 class="font-bold text-lg text-slate-800 mb-5 flex items-center gap-2"><i class="ph-bold ph-plus text-indigo-600 text-xl"></i> Train New</h3>
+                <div class="space-y-5">
+                    <div>
+                        <input type="text" id="newGestureName" placeholder="e.g. Open Palm" class="w-full px-4 py-3 rounded-xl text-sm bg-white/60">
+                    </div>
+                    <div>
+                        <div class="relative">
+                            <select id="newGestureAction" class="w-full px-4 py-3 rounded-xl text-sm bg-white/60 appearance-none font-medium text-slate-700">
+                                <optgroup label="Advanced Control">
+                                    <option value="mouse_control">🖱️ Cursor Control (Track & Pinch to Click)</option>
+                                </optgroup>
+                                <optgroup label="System Controls">
+                                    <option value="vol_up">Volume Up</option>
+                                    <option value="vol_down">Volume Down</option>
+                                    <option value="mute">Mute Audio</option>
+                                    <option value="mission_control">Mission Control</option>
+                                </optgroup>
+                                <optgroup label="Media & Navigation">
+                                    <option value="play_pause">Play / Pause</option>
+                                    <option value="next_track">Next Track</option>
+                                    <option value="switch_app">Switch Application</option>
+                                    <option value="switch_tab">Switch Browser Tab</option>
+                                    <option value="browser_tab">New Tab</option>
+                                </optgroup>
+                            </select>
+                            <i class="ph-bold ph-caret-down absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none"></i>
+                        </div>
+                    </div>
+                    <button onclick="startRecording()" class="glass-button w-full mt-2 py-3.5 text-white rounded-xl font-bold text-sm tracking-wide">
+                        <i class="ph-bold ph-record text-lg"></i> INITIALIZE RECORDING
+                    </button>
+                </div>
+            </div>
+
+            <div class="glass-card flex-1 flex flex-col overflow-hidden">
+                <div class="px-6 py-5 border-b border-slate-200/50 bg-white/40"><h3 class="font-bold text-slate-800">Active Gestures</h3></div>
+                <div id="gestureList" class="flex-1 overflow-y-auto p-3 space-y-2"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let recording = false;
+        function updateStatus() {
+            if(recording) return;
+            fetch('/api/status').then(r => r.json()).then(data => {
+                const btn = document.getElementById('toggleBtn'), knob = document.getElementById('toggleKnob'), desc = document.getElementById('statusTextDesc');
+                if(data.control_active) {
+                    btn.className = "relative inline-flex h-8 w-16 items-center rounded-full bg-gradient-to-r from-indigo-500 to-purple-500";
+                    knob.className = "inline-block h-6 w-6 transform rounded-full bg-white translate-x-9 shadow-md";
+                    desc.innerText = "Actively monitoring.";
+                } else {
+                    btn.className = "relative inline-flex h-8 w-16 items-center rounded-full bg-slate-300";
+                    knob.className = "inline-block h-6 w-6 transform rounded-full bg-white translate-x-1 shadow-md";
+                    desc.innerText = "Interface disconnected.";
+                }
+
+                document.getElementById('currentGesture').innerText = data.current_gesture === "None" ? "Standby..." : data.current_gesture;
+                document.getElementById('fpsVal').innerText = data.fps + " FPS";
+                document.getElementById('confidenceVal').innerText = Math.round(data.confidence) + "%";
+                document.getElementById('confidenceBar').style.width = data.confidence + "%";
+                document.getElementById('stabilityVal').innerText = Math.round(data.stability) + "%";
+                document.getElementById('stabilityBar').style.width = data.stability + "%";
+            }).catch(() => {});
+        }
+
+        function refreshGestureList() {
+            fetch('/api/gestures').then(r => r.json()).then(map => {
+                const list = document.getElementById('gestureList'); list.innerHTML = '';
+                for (const [name, action] of Object.entries(map)) {
+                    const cleanAction = action.replace('_', ' ').replace(/\b\w/g, l => l.toUpperCase());
+                    list.innerHTML += `
+                        <div class="flex justify-between items-center p-3.5 rounded-2xl hover:bg-white/80 transition-all group mx-1 shadow-sm border border-transparent hover:border-indigo-100">
+                            <div class="flex items-center gap-4">
+                                <div class="w-10 h-10 rounded-xl bg-indigo-50 flex items-center justify-center text-indigo-600"><i class="ph-bold ph-lightning text-lg"></i></div>
+                                <div><div class="font-bold text-sm text-slate-800">${name}</div><div class="text-xs font-medium text-slate-500">${cleanAction}</div></div>
+                            </div>
+                            <button onclick="deleteGesture('${name}')" class="w-8 h-8 flex items-center justify-center text-slate-300 hover:text-red-500 bg-white rounded-full opacity-0 group-hover:opacity-100 shadow-sm"><i class="ph-bold ph-trash"></i></button>
+                        </div>`;
+                }
+            });
+        }
+
+        function startRecording() {
+            const name = document.getElementById('newGestureName').value;
+            const action = document.getElementById('newGestureAction').value;
+            if(!name) return;
+            recording = true;
+            document.getElementById('recordingOverlay').classList.remove('hidden');
+            document.getElementById('recStateRecording').classList.remove('hidden');
+            document.getElementById('recStateSuccess').classList.add('hidden');
+
+            fetch('/api/add_gesture', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({name, action}) })
+            .then(() => {
+                setTimeout(() => {
+                    document.getElementById('recStateRecording').classList.add('hidden');
+                    document.getElementById('recStateSuccess').classList.remove('hidden');
+                    setTimeout(() => {
+                        document.getElementById('recordingOverlay').classList.add('hidden');
+                        document.getElementById('newGestureName').value = '';
+                        refreshGestureList();
+                        recording = false;
+                    }, 1000);
+                }, 3000);
+            });
+        }
+
+        function toggleControl() { fetch('/api/toggle_control', {method: 'POST'}).then(updateStatus); }
+        function deleteGesture(name) { if(confirm(`Remove signature '${name}'?`)) fetch('/api/delete_gesture', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({name})}).then(refreshGestureList); }
+        setInterval(updateStatus, 300); refreshGestureList();
+    </script>
+</body>
+</html>
